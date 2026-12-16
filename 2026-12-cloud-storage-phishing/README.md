@@ -41,27 +41,38 @@ All malicious URLs, domains, and IP addresses documented in this repository have
 
 ## 2. Email Metadata & Header Forensics
 * **Subject Line:** `🚨 Storage 100% Used Free Up Space`
-* **Display From:** `[Redacted - Recipient's Full Name] <[alert-322-1004466@osuyk[.]kip]>`
-* **Return-Path:** `<[322-1004466@sb067.oasiscleaning.biz[.]id]>`
+* **Display From:** `[Redacted - Recipient's Full Name] <alert-322-1004466@osuyk[.]kip>`
+* **Return-Path:** `<322-1004466@sb067.oasiscleaning.biz[.]id>`
 * **Authentication Results:** 
   * **SPF:** `PASS` (Authorized for the sending server's envelope domain)
   * **DKIM:** `FAIL`
   * **DMARC:** `FAIL`
-* **Originating IP (`X-Originating-IP` / Lowest `Received` Hop):** `217.18.210[.]147 (Originating)/5.196.190[.]81 (Sending Relay)`
+* **Originating IP (`X-Originating-IP`):** `217.18.210[.]147` (Initial Sender — Hosting Dunyam, Turkey)
+* **Delivering Relay IP (`Received-SPF client-ip`):** `5.196.190[.]81` (Outbound Mail Relay — Flagged on AbuseIPDB)
+
 * **Forensic Takeaway:** While SPF passed for the underlying sending infrastructure, both **DKIM and DMARC failed**, proving the message lacked cryptographic integrity and failed domain alignment with the spoofed brand identity.
 <img width="907" height="304" alt="image" src="https://github.com/user-attachments/assets/f78accee-7955-40e2-ac4c-14e70e99b276" />
+<img width="1039" height="18" alt="image" src="https://github.com/user-attachments/assets/f4f651e8-b916-4001-af09-e8a425479e51" />
 
 
 ---
 
 ## 3. Technical Investigation & Threat Intelligence
 
-### Step 1: Sender Infrastructure Reputation (AbuseIPDB)
-* **Findings:** Querying the originating IP (`[217.18.210[.]147]`) on **AbuseIPDB** identified the hosting provider as **HOSTING DUNYAM BILISIM TEKNOLOJILERI TICARET LIMITED SIRKETI** (Turkey), holding a **9% Abuse Confidence Score**.
-* **Corroboration:** Despite the modest percentage score, recent community threat reports explicitly tagged this IP for active scam and virus/malware email distribution—demonstrating why analysts must read qualitative community intelligence rather than filtering solely on high percentage thresholds.
+### Step 1: Multi-Hop Sender Infrastructure Reputation (AbuseIPDB)
+* **Initial Originating IP (`217.18.210[.]147`):** Querying the `X-Originating-IP` on **AbuseIPDB** identified the hosting provider as **HOSTING DUNYAM BILISIM TEKNOLOJILERI TICARET LIMITED SIRKETI** (Turkey), holding a **9% Abuse Confidence Score** with community reports explicitly flagging it for scam and virus email distribution.
+* **Delivering Relay IP (`5.196.190[.]81`):** Querying the Google-verified `Received-SPF` relay IP revealed a **20% Abuse Confidence Score** with recent community defender reports confirming malicious email/spam activity.
+* **Corroboration:** Correlating both hops confirms a multi-server phishing relay chain. Despite both IPs holding modest percentage scores (9% and 20%), qualitative community intelligence across both infrastructure nodes confirmed active scam operations—demonstrating why analysts must inspect defender comments rather than filtering solely on high percentage thresholds.
+
 <img width="574" height="528" alt="image" src="https://github.com/user-attachments/assets/db36b7d6-aa0d-48fa-8508-527f1c9cd31a" />
 
 <img width="1727" height="802" alt="Screenshot 2026-12-16 170327" src="https://github.com/user-attachments/assets/1c336dc9-0dbc-456a-b460-0a73f1ade020" />
+
+<img width="569" height="502" alt="image" src="https://github.com/user-attachments/assets/2e5eff0a-dcb3-40c1-879d-c9b0c5e6e72c" />
+
+<img width="1704" height="861" alt="image" src="https://github.com/user-attachments/assets/83dcf3e8-89d6-43ff-8f17-687ddf6c082e" />
+
+
 
 
 
@@ -81,9 +92,13 @@ All malicious URLs, domains, and IP addresses documented in this repository have
 
 ### Step 4: Sandbox Detonation & LoTS Evasion (VirusTotal & urlscan.io)
 * **VirusTotal Verdict (False Negative):** Scanning the stripped URL yielded **0 detections ("Clean")**. Because `storage.googleapis[.]com` is legitimate Google Cloud infrastructure (Cisco Umbrella Rank 218), automated domain-reputation tools do not blacklist the root domain.
-* **urlscan.io Behavioral Analysis:** Submitting the specific bucket path (`hxxps://storage.googleapis[.]com/[bucket-name]/[filename].html`) to **urlscan.io** returned a Google Cloud XML `NoSuchKey` (HTTP 404) response.
+* **urlscan.io Behavioral Analysis:** Submitting the specific bucket path (`hxxps://storage.googleapis[.]com/manesiwd/manesiwd.html`) to **urlscan.io** returned a Google Cloud XML `NoSuchKey` (HTTP 404) response.
 * **Analytic Conclusion:** Serving a malicious `.html` redirector from a public cloud bucket is a classic **Living off Trusted Sites (LoTS)** technique used to inherit Google's SSL certificate and domain reputation. The `NoSuchKey` error confirms **ephemeral infrastructure rotation** (the attacker purged the HTML file after the email blast, or Google's Trust & Safety team took it down) and/or parameter-gated redirection requiring valid `uid`/`ofid` values to execute.
-* **[Insert Screenshot: VirusTotal "Clean" Result vs. urlscan.io NoSuchKey Error]**
+<img width="1837" height="871" alt="image" src="https://github.com/user-attachments/assets/94364027-347b-40aa-a653-35eb68f4bfa4" />
+
+<img width="1222" height="246" alt="image" src="https://github.com/user-attachments/assets/29deb89e-6d49-45d1-8603-e12deabbebb7" />
+
+
 
 ---
 
@@ -92,15 +107,18 @@ All malicious URLs, domains, and IP addresses documented in this repository have
 
 | Indicator Type | Defanged Value | Context / Role |
 | :--- | :--- | :--- |
-| **Originating IP** | `[198.51.100[.]42]` | Sending server hosted on Hosting Dunyam (Turkey) |
-| **Sender Domain** | `[sender-domain[.]com]` | Envelope sender / Return-Path domain |
-| **Redirector URL** | `hxxps://storage.googleapis[.]com/[bucket]/[file].html` | Abused Google Cloud Storage HTML redirector (LoTS) |
+| **Originating IP** | `217.18.210[.]147` | Initial sender IP (`X-Originating-IP`) hosted on Hosting Dunyam (Turkey) — 9% AbuseIPDB |
+| **Delivering Relay IP** | `5.196.190[.]81` | Outbound mail relay (`Received-SPF client-ip`) — 20% AbuseIPDB |
+| **Sender Domain** | `322-1004466@sb067.oasiscleaning.biz[.]id` | Envelope sender / Return-Path domain |
+| **Redirector URL** | `hxxps://storage.googleapis[.]com/manesiwd/manesiwd.html` | Abused Google Cloud Storage HTML redirector (LoTS) |
+
 
 ---
 
 ## 5. Recommended Remediation & SOC Actions
-1. **Granular Blocking (Preventing Business Disruption):** Block the originating IP (`[Defanged IP]`), the envelope sender domain, and the **specific bucket path** (`storage.googleapis[.]com/[bucket]/`) at the Secure Email Gateway (SEG) and web proxy. **Do not** block the root domain `storage.googleapis[.]com`, as doing so would break legitimate enterprise cloud applications.
-2. **SIEM & Email Gateway Hunt:** Query mail logs over the past 7 days for any other internal users who received emails from `[Defanged IP]`, shared the same subject line pattern, or contained links matching `storage.googleapis[.]com/[bucket]/`.
+1. **Granular Blocking (Preventing Business Disruption):** Block both the originating IP (`217.18.210[.]147`) and the delivering relay IP (`5.196.190[.]81`), along with the envelope sender domain and the **specific bucket path** (`storage.googleapis[.]com/manesiwd/`), at the Secure Email Gateway (SEG) and web proxy. **Do not** block the root domain `storage.googleapis[.]com`, as doing so would break legitimate enterprise cloud applications.
+2. **SIEM & Email Gateway Hunt:** Query mail logs over the past 7 days for any other internal users who received emails originating from `217.18.210[.]147` or `5.196.190[.]81`, shared the same subject line pattern, or contained links matching `storage.googleapis[.]com/manesiwd/`.
+
 3. **Proxy & Endpoint Verification:** Search web proxy and DNS logs for any outbound requests to the specific `.html` bucket URL. If any user clicked the link prior to takedown, immediately revoke active session tokens and enforce a password + MFA reset.
 
 ---
