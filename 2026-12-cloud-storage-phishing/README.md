@@ -49,7 +49,7 @@ All malicious URLs, domains, and IP addresses documented in this repository have
   * **DMARC:** `FAIL`
 * **Originating IP (`X-Originating-IP` / Lowest `Received` Hop):** `217.18.210[.]147 (Originating)/5.196.190[.]81 (Sending Relay)`
 * **Forensic Takeaway:** While SPF passed for the underlying sending infrastructure, both **DKIM and DMARC failed**, proving the message lacked cryptographic integrity and failed domain alignment with the spoofed brand identity.
-* <img width="907" height="304" alt="image" src="https://github.com/user-attachments/assets/f78accee-7955-40e2-ac4c-14e70e99b276" />
+<img width="907" height="304" alt="image" src="https://github.com/user-attachments/assets/f78accee-7955-40e2-ac4c-14e70e99b276" />
 
 
 ---
@@ -57,14 +57,20 @@ All malicious URLs, domains, and IP addresses documented in this repository have
 ## 3. Technical Investigation & Threat Intelligence
 
 ### Step 1: Sender Infrastructure Reputation (AbuseIPDB)
-* **Findings:** Querying the originating IP (`[Defanged IP]`) on **AbuseIPDB** identified the hosting provider as **HOSTING DUNYAM BILISIM TEKNOLOJILERI TICARET LIMITED SIRKETI** (Turkey), holding a **9% Abuse Confidence Score**.
+* **Findings:** Querying the originating IP (`[217.18.210[.]147]`) on **AbuseIPDB** identified the hosting provider as **HOSTING DUNYAM BILISIM TEKNOLOJILERI TICARET LIMITED SIRKETI** (Turkey), holding a **9% Abuse Confidence Score**.
 * **Corroboration:** Despite the modest percentage score, recent community threat reports explicitly tagged this IP for active scam and virus/malware email distribution—demonstrating why analysts must read qualitative community intelligence rather than filtering solely on high percentage thresholds.
-* **[Insert Screenshot: AbuseIPDB ASN Details & Community Scam/Virus Reports]**
+<img width="574" height="528" alt="image" src="https://github.com/user-attachments/assets/db36b7d6-aa0d-48fa-8508-527f1c9cd31a" />
+
+<img width="1727" height="802" alt="Screenshot 2026-12-16 170327" src="https://github.com/user-attachments/assets/1c336dc9-0dbc-456a-b460-0a73f1ade020" />
+
+
 
 ### Step 2: Social Engineering & Evasion Analysis (Image-Only Lure)
-* **Findings:** The email used a visual urgency trigger (`🚨`) in the subject line paired with an image-based "Cloud Storage Full" warning designed to panic the recipient into clicking immediately. The message contained zero plain-text links or attachments; instead, the entire lure image was wrapped inside a clickable `<a href="...">` hyperlink tag.
-* **Evasion Purpose:** Embedding all urgency keywords ("cloud storage full," "action required") inside a static image file prevents traditional text-scanning email filters from flagging the message body.
-* **[Insert Screenshot: Redacted Email Lure Image]**
+* **Findings:** The email used a visual urgency trigger (`🚨`) in the subject line paired with an image-based "Cloud Storage Full" warning designed to panic the recipient into clicking immediately. The message contained zero plain-text links or attachments; instead, hovering over any part of the embedded image turned the cursor into a clickable link pointer.
+* **Evasion & Obfuscation Purpose:** Embedding all urgency keywords ("cloud storage full," "action required") inside a static image file prevents traditional text-scanning email filters from flagging the message body. Additionally, raw MIME inspection (`quoted-printable` encoding) obfuscated standard plain-text `<a href=>` searches, requiring safe browser/right-click link extraction to uncover the destination URL.
+* <img width="530" height="748" alt="image" src="https://github.com/user-attachments/assets/accc9712-aec1-4f34-994c-2202c1fc5d04" />
+
+
 
 ### Step 3: URL Anatomy & Affiliate Campaign Attribution
 * **Findings:** Safely extracting the underlying hyperlink via right-click inspection revealed an `.html` file hosted on `storage.googleapis[.]com`, appended with an affiliate/Traffic Distribution System (TDS) query string:
