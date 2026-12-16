@@ -49,8 +49,8 @@ All malicious URLs, domains, and IP addresses documented in this repository have
   * **DMARC:** `FAIL`
 * **Originating IP (`X-Originating-IP` / Lowest `Received` Hop):** `217.18.210[.]147 (Originating)/5.196.190[.]81 (Sending Relay)`
 * **Forensic Takeaway:** While SPF passed for the underlying sending infrastructure, both **DKIM and DMARC failed**, proving the message lacked cryptographic integrity and failed domain alignment with the spoofed brand identity.
-* **<img width="907" height="304" alt="image" src="https://github.com/user-attachments/assets/f78accee-7955-40e2-ac4c-14e70e99b276" />
-**
+* <img width="907" height="304" alt="image" src="https://github.com/user-attachments/assets/f78accee-7955-40e2-ac4c-14e70e99b276" />
+
 
 ---
 
